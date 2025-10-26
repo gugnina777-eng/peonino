@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Master - Тренажер для пианино</title>
+    <link rel="stylesheet" href="style.css">
+</style
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .input-section {
+            margin-bottom: 20px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            background: rgba(255, 255, 255, 0.9);
+            resize: none;
+            margin-bottom: 15px;
+        }
+
+        .piano-visualizer {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+            gap: 2px;
+        }
+
+        .piano-key {
+            width: 40px;
+            height: 120px;
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 0 0 5px 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 10px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        .piano-key.active {
+            background: #ffeb3b;
+            box-shadow: 0 0 10px #ffeb3b;
+        }
+
+        .button {
+            background: linear-gradient(45deg, #FF6B6B, #FF8E53);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px 5px;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+
+        .button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .button.record {
+            background: linear-gradient(45deg, #FF416C, #FF4B2B);
+        }
+
+        .button.stop {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+        }
+
+        .button.play {
+            background: linear-gradient(45deg, #2196F3, #21CBF3);
+        }
+
+        .status {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 18px;
+            min-height: 27px;
+        }
+
+        .result-score {
+            text-align: center;
+            font-size: 4em;
+            font-weight: bold;
+            margin: 20px 0;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .result-details {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #11998e, #38ef7d);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .comparison {
+            display: flex;
+            justify-content: space-between;
+            margin: 20px 0;
+        }
+
+        .comparison-column {
+            flex: 1;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin: 0 10px;
+        }
+
+        .note {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            line-height: 30px;
+            text-align: center;
+            margin: 2px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .note.correct {
+            background: #4CAF50;
+        }
+
+        .note.incorrect {
+            background: #F44336;
+        }
+
+        .note.partial {
+            background: #FF9800;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+
+        /* Стили для нотного стана */
+        .music-staff-container {
+            position: relative;
+            width: 100%;
+            height: 200px;
+            background: #f8f4e5;
+            border: 2px solid #8B4513;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .music-staff {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        .staff-line {
+            position: absolute;
+            width: 100%;
+            height: 1px;
+            background: #000;
+            left: 0;
+        }
+
+        .staff-line:nth-child(1) { top: 20%; }
+        .staff-line:nth-child(2) { top: 35%; }
+        .staff-line:nth-child(3) { top: 50%; }
+        .staff-line:nth-child(4) { top: 65%; }
+        .staff-line:nth-child(5) { top: 80%; }
+
+        .notes-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .music-note {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            background: #000;
+            border-radius: 50%;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            transition: left 0.1s linear;
+            z-index: 10;
+        }
+
+        .music-note::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            width: 30px;
+            height: 2px;
+            background: #000;
+            transform: translateY(-50%);
+        }
+
+        .playhead {
+            position: absolute;
+            top: 0;
+            left: 150px;
+            width: 2px;
+            height: 100%;
+            background: red;
+            z-index: 5;
+            transition: left 0.1s linear;
+        }
+
+        .clef {
+            position: absolute;
+            left: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 60px;
+            z-index: 2;
+        }
+
+        .time-signature {
+            position: absolute;
+            left: 100px;
+            top: 45%;
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+        }
+
+        .control-panel {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .current-note-indicator {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            min-height: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎹 Piano Master</h1>
+        
+        <!-- Экран 1: Ввод мелодии -->
+        <div id="screen1" class="screen active">
+            <div class="input-section">
+                <h2>Запишите вашу мелодию</h2>
+                <div class="instructions">
+                    <p>Используйте цифры от 1 до 7 для нот:</p>
+                    <p>1 = До (C), 2 = Ре (D), 3 = Ми (E), 4 = Фа (F), 5 = Соль (G), 6 = Ля (A), 7 = Си (B)</p>
+                    <p>Разделяйте ноты пробелом. Пример: <strong>1 2 3 1 3 4 5</strong></p>
+                </div>
+                <textarea id="melodyInput" placeholder="Введите вашу мелодию здесь...">1 2 3 1 3 4 5</textarea>
+                
+                <div class="piano-visualizer" id="pianoVisualizer">
+                    <!-- Piano keys will be generated here -->
+                </div>
+
+                <div class="control-panel">
+                    <button class="button play" onclick="previewMelody()">▶️ Воспроизвести</button>
+                </div>
+
+                <!-- Нотный стан для превью -->
+                <div class="music-staff-container">
+                    <div class="music-staff" id="previewStaff">
+                        <div class="staff-line"></div>
+                        <div class="staff-line"></div>
+                        <div class="staff-line"></div>
+                        <div class="staff-line"></div>
+                        <div class="staff-line"></div>
+                        <div class="clef">𝄞</div>
+                        <div class="time-signature">4/4</div>
+                        <div class="playhead" id="previewPlayhead"></div>
+                        <div class="notes-container" id="previewNotes"></div>
+                    </div>
+                </div>
+
+                <div class="current-note-indicator" id="previewNoteIndicator"></div>
+                
+                <div style="text-align: center;">
+                    <button class="button" onclick="validateAndProceed()">Далее →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран 2: Запись -->
+        <div id="screen2" class="screen">
+            <h2>Сыграйте вашу мелодию</h2>
+            <div class="instructions">
+                <p>Подготовьте ваше пианино или клавиатуру. Нажмите "Начать запись", разрешите доступ к микрофону и начинайте играть.</p>
+            </div>
+            
+            <div class="status" id="recordStatus">Готов к записи</div>
+            
+            <div style="text-align: center;">
+                <button class="button record" id="recordButton" onclick="startRecording()">🎤 Начать запись</button>
+                <button class="button stop" id="stopButton" onclick="stopRecording()" disabled>⏹️ Остановить и проверить</button>
+            </div>
+
+            <!-- Нотный стан для записи -->
+            <div class="music-staff-container">
+                <div class="music-staff" id="recordStaff">
+                    <div class="staff-line"></div>
+                    <div class="staff-line"></div>
+                    <div class="staff-line"></div>
+                    <div class="staff-line"></div>
+                    <div class="staff-line"></div>
+                    <div class="clef">𝄞</div>
+                    <div class="time-signature">4/4</div>
+                    <div class="playhead" id="recordPlayhead"></div>
+                    <div class="notes-container" id="recordNotes"></div>
+                </div>
+            </div>
+
+            <div class="current-note-indicator" id="recordNoteIndicator"></div>
+
+            <div class="comparison">
+                <div class="comparison-column">
+                    <h3>Вы ввели:</h3>
+                    <div id="enteredMelody"></div>
+                </div>
+                <div class="comparison-column">
+                    <h3>Вы играете:</h3>
+                    <div id="currentPlayback"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Экран 3: Результаты -->
+        <div id="screen3" class="screen">
+            <h2>Результаты</h2>
+            
+            <div class="result-score" id="finalScore">0</div>
+            
+            <div class="result-details">
+                <h3>Детализация оценки:</h3>
+                
+                <div class="metric">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Точность нот:</span>
+                        <span id="accuracyScore">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="accuracyBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Ритм и время:</span>
+                        <span id="rhythmScore">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="rhythmBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                
+                <div class="metric">
+                    <div style="display: flex; justify-content: space-between;">
+                        <span>Стабильность исполнения:</span>
+                        <span id="stabilityScore">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="stabilityBar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="comparison">
+                <div class="comparison-column">
+                    <h3>Эталонная мелодия:</h3>
+                    <div id="referenceMelody"></div>
+                </div>
+                <div class="comparison-column">
+                    <h3>Распознанная мелодия:</h3>
+                    <div id="recognizedMelody"></div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 30px;">
+                <button class="button" onclick="restartApp()">🔄 Попробовать снова</button>
+                <button class="button" onclick="newMelody()">🎵 Новая мелодия</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Глобальные переменные
+        let userMelody = [];
+        let isRecording = false;
+        let isPlaying = false;
+        let mediaRecorder;
+        let audioChunks = [];
+        let recordedNotes = [];
+        let audioContext;
+        let analyser;
+        let microphone;
+        let recordingStartTime;
+        let previewAnimationId;
+        let recordAnimationId;
+
+        // Ноты и их частоты (упрощенная версия)
+        const noteFrequencies = {
+            '1': 261.63, // C4
+            '2': 293.66, // D4
+            '3': 329.63, // E4
+            '4': 349.23, // F4
+            '5': 392.00, // G4
+            '6': 440.00, // A4
+            '7': 493.88  // B4
+        };
+
+        const noteNames = {
+            '1': 'C',
+            '2': 'D', 
+            '3': 'E',
+            '4': 'F',
+            '5': 'G',
+            '6': 'A',
+            '7': 'B'
+        };
+
+        // Позиции нот на нотном стане (от 0 до 100%)
+        const notePositions = {
+            '1': 80, // До - самая низкая позиция
+            '2': 70, // Ре
+            '3': 60, // Ми
+            '4': 50, // Фа
+            '5': 40, // Соль
+            '6': 30, // Ля
+            '7': 20  // Си - самая высокая позиция
+        };
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            createPianoVisualizer();
+            updatePianoVisualizer([1, 2, 3, 1, 3, 4, 5]);
+            createPreviewNotes([1, 2, 3, 1, 3, 4, 5]);
+        });
+
+        // Создание визуализатора пианино
+        function createPianoVisualizer() {
+            const visualizer = document.getElementById('pianoVisualizer');
+            visualizer.innerHTML = '';
+            
+            for (let i = 1; i <= 7; i++) {
+                const key = document.createElement('div');
+                key.className = 'piano-key';
+                key.textContent = i;
+                key.id = `key-${i}`;
+                visualizer.appendChild(key);
+            }
+        }
+
+        // Обновление визуализатора пианино
+        function updatePianoVisualizer(notes) {
+            // Сброс всех клавиш
+            for (let i = 1; i <= 7; i++) {
+                const key = document.getElementById(`key-${i}`);
+                key.classList.remove('active');
+            }
+            
+            // Подсветка активных нот
+            notes.forEach(note => {
+                const key = document.getElementById(`key-${note}`);
+                if (key) {
+                    key.classList.add('active');
+                }
+            });
+        }
+
+        // Создание нот для превью на нотном стане
+        function createPreviewNotes(notes) {
+            const container = document.getElementById('previewNotes');
+            container.innerHTML = '';
+            
+            const staffWidth = document.querySelector('.music-staff-container').offsetWidth;
+            const noteSpacing = staffWidth / (notes.length + 2);
+            
+            notes.forEach((note, index) => {
+                const noteElement = document.createElement('div');
+                noteElement.className = 'music-note';
+                noteElement.textContent = noteNames[note];
+                noteElement.style.left = `${150 + (index * noteSpacing)}px`;
+                noteElement.style.top = `${notePositions[note]}%`;
+                noteElement.dataset.note = note;
+                container.appendChild(noteElement);
+            });
+        }
+
+        // Создание нот для записи на нотном стане
+        function createRecordNotes(notes) {
+            const container = document.getElementById('recordNotes');
+            container.innerHTML = '';
+            
+            const staffWidth = document.querySelector('.music-staff-container').offsetWidth;
+            const noteSpacing = staffWidth / (notes.length + 2);
+            
+            notes.forEach((note, index) => {
+                const noteElement = document.createElement('div');
+                noteElement.className = 'music-note';
+                noteElement.textContent = noteNames[note];
+                noteElement.style.left = `${150 + (index * noteSpacing)}px`;
+                noteElement.style.top = `${notePositions[note]}%`;
+                noteElement.dataset.note = note;
+                container.appendChild(noteElement);
+            });
+        }
+
+        // Воспроизведение мелодии с анимацией
+        function previewMelody() {
+            if (isPlaying) return;
+            
+            const input = document.getElementById('melodyInput').value.trim();
+            if (!input) {
+                alert('Пожалуйста, введите мелодию!');
+                return;
+            }
+            
+            const notes = input.split(' ').map(num => {
+                const note = parseInt(num);
+                return (note >= 1 && note <= 7) ? note : null;
+            }).filter(note => note !== null);
+            
+            if (notes.length === 0) return;
+            
+            createPreviewNotes(notes);
+            updatePianoVisualizer(notes);
+            
+            isPlaying = true;
+            const playhead = document.getElementById('previewPlayhead');
+            const noteIndicator = document.getElementById('previewNoteIndicator');
+            const staffWidth = document.querySelector('.music-staff-container').offsetWidth;
+            const noteElements = document.querySelectorAll('#previewNotes .music-note');
+            
+            let startTime = Date.now();
+            const duration = 5000; // 5 секунд на всю мелодию
+            const noteDuration = duration / notes.length;
+            
+            function animate() {
+                if (!isPlaying) return;
+                
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Движение плейхеда
+                const playheadX = 150 + (staffWidth - 200) * progress;
+                playhead.style.left = `${playheadX}px`;
+                
+                // Определение текущей ноты
+                const currentNoteIndex = Math.floor(progress * notes.length);
+                if (currentNoteIndex < notes.length) {
+                    const currentNote = notes[currentNoteIndex];
+                    noteIndicator.textContent = `Сейчас играет: ${noteNames[currentNote]} (${currentNote})`;
+                    
+                    // Подсветка текущей ноты
+                    noteElements.forEach((noteEl, index) => {
+                        if (index === currentNoteIndex) {
+                            noteEl.style.background = '#ff4444';
+                            noteEl.style.boxShadow = '0 0 10px #ff4444';
+                        } else {
+                            noteEl.style.background = '#000';
+                            noteEl.style.boxShadow = 'none';
+                        }
+                    });
+                }
+                
+                if (progress < 1) {
+                    previewAnimationId = requestAnimationFrame(animate);
+                } else {
+                    isPlaying = false;
+                    noteIndicator.textContent = 'Мелодия завершена';
+                    // Сброс подсветки
+                    noteElements.forEach(noteEl => {
+                        noteEl.style.background = '#000';
+                        noteEl.style.boxShadow = 'none';
+                    });
+                }
+            }
+            
+            animate();
+        }
+
+        // Валидация и переход к записи
+        function validateAndProceed() {
+            if (isPlaying) {
+                isPlaying = false;
+                cancelAnimationFrame(previewAnimationId);
+            }
+            
+            const input = document.getElementById('melodyInput').value.trim();
+            if (!input) {
+                alert('Пожалуйста, введите мелодию!');
+                return;
+            }
+            
+            // Преобразование ввода в массив чисел
+            userMelody = input.split(' ').map(num => {
+                const note = parseInt(num);
+                return (note >= 1 && note <= 7) ? note : null;
+            }).filter(note => note !== null);
+            
+            if (userMelody.length === 0) {
+                alert('Пожалуйста, используйте только цифры от 1 до 7!');
+                return;
+            }
+            
+            // Создание нот для записи
+            createRecordNotes(userMelody);
+            
+            // Показать введенную мелодию
+            document.getElementById('enteredMelody').innerHTML = 
+                userMelody.map(note => `<span class="note">${noteNames[note]}</span>`).join('');
+            
+            // Переход к экрану записи
+            showScreen('screen2');
+        }
+
+        // Начать запись
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                // Настройка Web Audio API для анализа в реальном времени
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                microphone = audioContext.createMediaStreamSource(stream);
+                microphone.connect(analyser);
+                
+                // Настройка MediaRecorder для записи
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                recordedNotes = [];
+                
+                mediaRecorder.ondataavailable = event => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                recordingStartTime = Date.now();
+                
+                // Запуск анимации записи
+                startRecordAnimation();
+                
+                // Обновление UI
+                document.getElementById('recordButton').disabled = true;
+                document.getElementById('stopButton').disabled = false;
+                document.getElementById('recordStatus').textContent = '🔴 Запись... Играйте сейчас!';
+                
+                // Симуляция распознавания нот в реальном времени
+                simulateRealTimeNoteRecognition();
+                
+            } catch (error) {
+                console.error('Ошибка доступа к микрофону:', error);
+                alert('Не удалось получить доступ к микрофону. Пожалуйста, разрешите доступ и попробуйте снова.');
+            }
+        }
+
+        // Анимация записи
+        function startRecordAnimation() {
+            const playhead = document.getElementById('recordPlayhead');
+            const noteIndicator = document.getElementById('recordNoteIndicator');
+            const staffWidth = document.querySelector('.music-staff-container').offsetWidth;
+            const duration = 30000; // 30 секунд максимальная запись
+            
+            let startTime = Date.now();
+            
+            function animate() {
+                if (!isRecording) return;
+                
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                
+                // Движение плейхеда
+                const playheadX = 150 + (staffWidth - 200) * progress;
+                playhead.style.left = `${playheadX}px`;
+                
+                // Определение текущей ожидаемой ноты
+                const expectedNoteIndex = Math.floor(progress * userMelody.length);
+                if (expectedNoteIndex < userMelody.length) {
+                    const expectedNote = userMelody[expectedNoteIndex];
+                    noteIndicator.textContent = `Ожидается: ${noteNames[expectedNote]} (${expectedNote})`;
+                }
+                
+                if (progress < 1) {
+                    recordAnimationId = requestAnimationFrame(animate);
+                } else {
+                    // Автоматическая остановка при достижении времени
+                    stopRecording();
+                }
+            }
+            
+            animate();
+        }
+
+        // Остановить запись
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                isRecording = false;
+                
+                // Остановка анимации
+                cancelAnimationFrame(recordAnimationId);
+                
+                // Остановка всех потоков
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+                
+                // Обновление UI
+                document.getElementById('recordButton').disabled = false;
+                document.getElementById('stopButton').disabled = true;
+                document.getElementById('recordStatus').textContent = '✅ Запись завершена. Анализируем...';
+                document.getElementById('recordNoteIndicator').textContent = 'Анализ...';
+                
+                // Анализ записи и подсчет очков
+                setTimeout(analyzePerformance, 1500);
+            }
+        }
+
+        // Симуляция распознавания нот в реальном времени
+        function simulateRealTimeNoteRecognition() {
+            if (!isRecording) return;
+            
+            const playbackElement = document.getElementById('currentPlayback');
+            let currentIndex = 0;
+            
+            const interval = setInterval(() => {
+                if (!isRecording || currentIndex >= userMelody.length) {
+                    clearInterval(interval);
+                    return;
+                }
+                
+                // Случайное распознавание (в реальном приложении здесь был бы анализ частоты)
+                const note = userMelody[currentIndex];
+                const isCorrect = Math.random() > 0.2; // 80% точность для демонстрации
+                
+                if (isCorrect) {
+                    recordedNotes.push(note);
+                    playbackElement.innerHTML += `<span class="note correct">${noteNames[note]}</span>`;
+                } else {
+                    // Иногда ошибаемся для реалистичности
+                    const wrongNote = Math.max(1, Math.min(7, note + (Math.random() > 0.5 ? 1 : -1)));
+                    recordedNotes.push(wrongNote);
+                    playbackElement.innerHTML += `<span class="note incorrect">${noteNames[wrongNote]}</span>`;
+                }
+                
+                currentIndex++;
+            }, 800); // Интервал между нотами
+        }
+
+        // Анализ производительности и подсчет очков
+        function analyzePerformance() {
+            // В реальном приложении здесь был бы сложный анализ аудио
+            // Для демонстрации используем упрощенный подход
+            
+            const accuracy = calculateAccuracy();
+            const rhythm = calculateRhythm();
+            const stability = calculateStability();
+            
+            // Подсчет общего счета (от 1 до 1000)
+            const totalScore = Math.min(1000, Math.floor(
+                (accuracy * 600) + (rhythm * 300) + (stability * 100)
+            ));
+            
+            // Показать результаты
+            showResults(totalScore, accuracy, rhythm, stability);
+        }
+
+        // Расчет точности нот
+        function calculateAccuracy() {
+            let correctNotes = 0;
+            const minLength = Math.min(userMelody.length, recordedNotes.length);
+            
+            for (let i = 0; i < minLength; i++) {
+                if (userMelody[i] === recordedNotes[i]) {
+                    correctNotes++;
+                }
+            }
+            
+            return minLength > 0 ? correctNotes / minLength : 0;
+        }
+
+        // Расчет ритма (упрощенный)
+        function calculateRhythm() {
+            // В реальном приложении здесь анализировались бы временные интервалы
+            return 0.7 + Math.random() * 0.3; // Возвращаем случайное значение для демонстрации
+        }
+
+        // Расчет стабильности (упрощенный)
+        function calculateStability() {
+            // В реальном приложении здесь анализировались бы посторонние шумы и т.д.
+            return 0.6 + Math.random() * 0.4; // Возвращаем случайное значение для демонстрации
+        }
+
+        // Показать результаты
+        function showResults(totalScore, accuracy, rhythm, stability) {
+            // Обновление счетов
+            document.getElementById('finalScore').textContent = totalScore;
+            document.getElementById('accuracyScore').textContent = Math.round(accuracy * 100) + '%';
+            document.getElementById('rhythmScore').textContent = Math.round(rhythm * 100) + '%';
+            document.getElementById('stabilityScore').textContent = Math.round(stability * 100) + '%';
+            
+            // Обновление прогресс-баров
+            document.getElementById('accuracyBar').style.width = (accuracy * 100) + '%';
+            document.getElementById('rhythmBar').style.width = (rhythm * 100) + '%';
+            document.getElementById('stabilityBar').style.width = (stability * 100) + '%';
+            
+            // Показать сравнение мелодий
+            document.getElementById('referenceMelody').innerHTML = 
+                userMelody.map(note => `<span class="note">${noteNames[note]}</span>`).join('');
+            
+            document.getElementById('recognizedMelody').innerHTML = 
+                recordedNotes.map((note, index) => {
+                    const isCorrect = index < userMelody.length && note === userMelody[index];
+                    return `<span class="note ${isCorrect ? 'correct' : 'incorrect'}">${noteNames[note]}</span>`;
+                }).join('');
+            
+            // Переход к экрану результатов
+            showScreen('screen3');
+        }
+
+        // Вспомогательные функции
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function restartApp() {
+            recordedNotes = [];
+            document.getElementById('currentPlayback').innerHTML = '';
+            document.getElementById('melodyInput').value = '1 2 3 1 3 4 5';
+            showScreen('screen1');
+        }
+
+        function newMelody() {
+            recordedNotes = [];
+            document.getElementById('currentPlayback').innerHTML = '';
+            document.getElementById('melodyInput').value = '';
+            showScreen('screen1');
+        }
+
+        // Обновление визуализатора при вводе
+        document.getElementById('melodyInput').addEventListener('input', function() {
+            const input = this.value.trim();
+            if (input) {
+                const notes = input.split(' ').map(num => {
+                    const note = parseInt(num);
+                    return (note >= 1 && note <= 7) ? note : null;
+                }).filter(note => note !== null);
+                
+                updatePianoVisualizer(notes);
+                createPreviewNotes(notes);
+            }
+        });
+    </script>
+</body>
+</html>
